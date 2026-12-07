@@ -1,78 +1,87 @@
-📖 Tentang Proyek
+<div align="center">
 
-tuntas.id adalah aplikasi manajemen tugas (task manager) minimalist dan modern yang dirancang khusus untuk membantu pelajar, siswa SMK (RPL), dan mahasiswa dalam mengorganisir jadwal tugas kuliah/sekolah, melacak tingkat energi belajar, serta memaksimalkan produktivitas harian.
+# 🚀 tuntas.id
+### *Minimalist Task Manager & Productivity Dashboard for Students*
 
-✨ Fitur Utama
+[![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v3-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
-🎯 Manajemen Tugas Terstruktur: Kelompokkan tugas berdasarkan mata kuliah dan tingkat prioritas energi (Ringan, Sedang, Berat).
+</div>
 
-🌙 Light & Dark Mode: Fitur pergantian tema otomatis/manual untuk kenyamanan mata pengguna.
+---
 
-⏱️ Focus Timer (Pomodoro): Pengatur waktu fokus belajar terintegrasi langsung di dalam dashboard.
+## 📖 Tentang Proyek
+**tuntas.id** adalah aplikasi manajemen tugas (*task manager*) minimalist dan modern yang dirancang khusus untuk membantu pelajar, siswa SMK (RPL), dan mahasiswa dalam mengorganisir jadwal tugas kuliah/sekolah, melacak tingkat energi belajar, serta memaksimalkan produktivitas harian.
 
-📱 Responsive Design: Tối ưu hóa tampilan secara mulus baik diakses melalui laptop maupun smartphone.
+---
 
-⚡ Fast Performance: Dibangun dengan stack modern yang ringan dan cepat.
+## ✨ Fitur Utama
+- **🎯 Manajemen Tugas Terstruktur:** Kelompokkan tugas berdasarkan mata kuliah dan tingkat prioritas energi (Ringan, Sedang, Berat).
+- **🌙 Light & Dark Mode:** Fitur pergantian tema otomatis/manual untuk kenyamanan mata pengguna.
+- **⏱️ Focus Timer (Pomodoro):** Pengatur waktu fokus belajar terintegrasi langsung di dalam dashboard.
+- **📱 Responsive Design:** Tối ưu hóa tampilan secara mulus baik diakses melalui laptop maupun *smartphone*.
+- **⚡ Fast Performance:** Dibangun dengan *stack* modern yang ringan dan cepat.
 
-🛠️ Tech Stack
+---
 
-Backend: Laravel 13
+## 🛠️ Tech Stack
+- **Backend:** [Laravel 13](https://laravel.com)
+- **Frontend / Styling:** [Tailwind CSS v3](https://tailwindcss.com)
+- **Database:** MySQL / SQLite
+- **Build Tool:** Vite
 
-Frontend / Styling: Tailwind CSS v3
+---
 
-Database: MySQL / SQLite
-
-Build Tool: Vite
-
-⚙️ Cara Instalasi (Lokal)
+## ⚙️ Cara Instalasi (Lokal)
 
 Jika ingin menjalankan proyek ini di komputer lokalmu, ikuti langkah-langkah berikut:
 
-Clone repository ini:
+1. **Clone repository ini:**
+   ```bash
+   git clone https://github.com/codedbymaul/tuntas-id.git
+   cd tuntas-id
+   ```
 
-git clone https://github.com/codedbymaul/tuntas-id.git
-cd tuntas-id
+2. **Install dependensi PHP (Composer):**
+   ```bash
+   composer install
+   ```
 
+3. **Install dependensi JavaScript (NPM):**
+   ```bash
+   npm install
+   ```
 
-Install dependensi PHP (Composer):
+4. **Salin file konfigurasi environment:**
+   ```bash
+   cp .env.example .env
+   ```
 
-composer install
+5. **Generate Application Key:**
+   ```bash
+   php artisan key:generate
+   ```
 
+6. **Konfigurasi Database:**
+   Sesuaikan pengaturan database di file `.env` kamu, lalu jalankan migrasi:
+   ```bash
+   php artisan migrate
+   ```
 
-Install dependensi JavaScript (NPM):
+7. **Jalankan server lokal & asset bundler:**
+   Di terminal pertama:
+   ```bash
+   php artisan serve
+   ```
+   Di terminal kedua:
+   ```bash
+   npm run dev
+   ```
 
-npm install
+8. Buka browser dan akses `http://127.0.0.1:8000`.
 
+---
 
-Salin file konfigurasi environment:
-
-cp .env.example .env
-
-
-Generate Application Key:
-
-php artisan key:generate
-
-
-Konfigurasi Database:
-Sesuaikan pengaturan database di file .env kamu, lalu jalankan migrasi:
-
-php artisan migrate
-
-
-Jalankan server lokal & asset bundler:
-Di terminal pertama:
-
-php artisan serve
-
-
-Di terminal kedua:
-
-npm run dev
-
-
-Buka browser dan akses http://127.0.0.1:8000.
-
-👨‍💻 Author
-
-Dibuat dengan ❤️ oleh Alief Maulana Rachmat (@codedbymaul).
+## 👨‍💻 Author
+Dibuat dengan ❤️ oleh **Alief Maulana Rachmat** ([@codedbymaul](https://github.com/codedbymaul)).
