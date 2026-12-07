@@ -84,4 +84,4 @@ Jika ingin menjalankan proyek ini di komputer lokalmu, ikuti langkah-langkah ber
 ---
 
 ## 👨‍💻 Author
-Dibuat dengan ❤️ oleh **Alief Maulana Rachmat** ([@codedbymaul](https://github.com/codedbymaul)).
+Dibuat oleh **Alief Maulana Rachmat** ([@codedbymaul](https://github.com/codedbymaul)).
