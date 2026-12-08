@@ -45,9 +45,10 @@
         ];
 
         $pageTitle = match(true) {
-            $filter === 'today' => 'Hari Ini',
-            $filter === 'week'  => 'Minggu Ini',
-            $filter === 'panic' => 'Panic Mode (< 48 Jam)',
+            $filter === 'today'     => 'Hari Ini',
+            $filter === 'week'      => 'Minggu Ini',
+            $filter === 'panic'     => 'Panic Mode (< 48 Jam)',
+            $filter === 'completed' => 'Riwayat Tugas Selesai',
             filled($currentCourseId) => optional($courses->firstWhere('id', (int) $currentCourseId))->name ?? 'Mata Kuliah',
             default => 'Semua Tugas',
         };
@@ -129,7 +130,7 @@
                     </div>
                 </form>
 
-                <!-- Navigasi Waktu -->
+                <!-- Navigasi Waktu & Arsip -->
                 <div class="mt-6">
                     <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Navigasi</p>
                     <nav class="mt-2 space-y-1">
@@ -149,6 +150,12 @@
                            class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition {{ $filter === 'week' ? 'bg-blue-50 text-blue-700 font-semibold dark:bg-blue-950/60 dark:text-blue-300' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800' }}">
                             <span>Minggu Ini</span>
                             <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $stats['week_count'] }}</span>
+                        </a>
+
+                        <a href="{{ route('dashboard', ['filter' => 'completed']) }}"
+                           class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition {{ $filter === 'completed' ? 'bg-blue-50 text-blue-700 font-semibold dark:bg-blue-950/60 dark:text-blue-300' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800' }}">
+                            <span>Selesai</span>
+                            <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $stats['total_completed'] }}</span>
                         </a>
                     </nav>
                 </div>
@@ -220,7 +227,11 @@
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{{ $pageTitle }}</h1>
                     <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-                        Halo, {{ auth()->user()->name }} • {{ $activeTasks->count() }} tugas aktif siap dituntaskan
+                        @if($filter === 'completed')
+                            Halo, {{ auth()->user()->name }} • {{ $completedTasks->count() }} tugas sudah berhasil dituntaskan
+                        @else
+                            Halo, {{ auth()->user()->name }} • {{ $activeTasks->count() }} tugas aktif siap dituntaskan
+                        @endif
                     </p>
                 </div>
 
@@ -311,147 +322,209 @@
                 </div>
             </div>
 
-            <!-- Elevated Quick-Add Task Bar -->
-            <form method="POST" action="{{ route('tasks.store') }}"
-                  class="mt-6 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-                @csrf
-                <div class="flex flex-col gap-3 md:flex-row md:items-center">
-                    <input type="text" name="title" required
-                           placeholder="+ Ketik tugas baru, lalu tekan Enter..."
-                           class="flex-1 border-0 bg-transparent px-2 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-0 dark:text-zinc-50">
+            @if($filter === 'completed')
+                <!-- ==================== MODE ARSIP TUGAS SELESAI ==================== -->
+                <div class="mt-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                            Arsip Tugas Selesai ({{ $completedTasks->count() }})
+                        </h2>
+                        <span class="text-xs text-zinc-400">Klik kotak centang untuk mengembalikan ke tugas aktif</span>
+                    </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
-                        <select name="course_id"
-                                class="rounded-lg border-0 bg-zinc-100 py-1.5 pl-2.5 pr-7 text-xs font-medium text-zinc-700 focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-zinc-300">
-                            <option value="">Tanpa Matkul</option>
-                            @foreach($courses as $course)
-                                <option value="{{ $course->id }}" {{ (int) $currentCourseId === $course->id ? 'selected' : '' }}>
-                                    {{ $course->name }}
-                                </option>
-                            @endforeach
-                        </select>
+                    <div class="mt-3 space-y-2.5">
+                        @forelse($completedTasks as $task)
+                            @php
+                                $isSelected = $selectedTask && $selectedTask->id === $task->id;
+                                $courseTheme = $task->course ? ($colorMap[$task->course->color_theme] ?? $colorMap['blue']) : null;
+                            @endphp
+                            <div class="flex items-start gap-3.5 rounded-xl border p-4 transition {{ $isSelected ? 'border-blue-600 bg-blue-50/30 shadow-sm dark:border-blue-500 dark:bg-blue-950/20' : 'border-zinc-200/80 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900' }}">
+                                <form method="POST" action="{{ route('tasks.toggle', $task) }}" class="mt-0.5">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" title="Kembalikan ke tugas aktif"
+                                            class="flex h-5 w-5 items-center justify-center rounded-md bg-blue-600 text-white transition hover:bg-blue-700">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </button>
+                                </form>
 
-                        <input type="datetime-local" name="deadline"
-                               class="rounded-lg border-0 bg-zinc-100 px-2.5 py-1.5 text-xs font-medium text-zinc-700 focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-zinc-300">
+                                <a href="{{ route('dashboard', array_merge(request()->only(['filter', 'course', 'energy', 'search', 'sort']), ['selected' => $task->id])) }}"
+                                   class="flex-1">
+                                    <p class="text-sm font-semibold text-zinc-500 line-through dark:text-zinc-400">{{ $task->title }}</p>
+                                    <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                                        @if($task->course)
+                                            <span class="rounded-md px-2 py-0.5 font-semibold opacity-80 {{ $courseTheme['badge'] }}">
+                                                {{ $task->course->name }}
+                                            </span>
+                                        @endif
 
-                        <select name="energy_level"
-                                class="rounded-lg border-0 bg-zinc-100 py-1.5 pl-2.5 pr-7 text-xs font-medium text-zinc-700 focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-zinc-300">
-                            <option value="ringan">Ringan</option>
-                            <option value="sedang" selected>Sedang</option>
-                            <option value="berat">Berat</option>
-                        </select>
+                                        <span class="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                            ✓ Selesai {{ $task->updated_at->diffForHumans() }}
+                                        </span>
 
-                        <button type="submit"
-                                class="rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">
-                            Simpan
-                        </button>
+                                        <span class="text-zinc-400">• {{ $energyLabel[$task->energy_level]['text'] ?? '' }}</span>
+                                    </div>
+                                </a>
+                            </div>
+                        @empty
+                            <div class="rounded-2xl border border-dashed border-zinc-200 bg-white py-10 text-center dark:border-zinc-800 dark:bg-zinc-900">
+                                <p class="text-sm font-medium text-zinc-600 dark:text-zinc-300">Belum ada riwayat tugas yang selesai.</p>
+                                <p class="mt-1 text-xs text-zinc-400">Centang tugas yang sudah beres untuk menyimpannya ke arsip ini.</p>
+                            </div>
+                        @endforelse
                     </div>
                 </div>
-            </form>
+            @else
+                <!-- Elevated Quick-Add Task Bar -->
+                <form method="POST" action="{{ route('tasks.store') }}"
+                      class="mt-6 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                    @csrf
+                    <div class="flex flex-col gap-3 md:flex-row md:items-center">
+                        <input type="text" name="title" required
+                               placeholder="+ Ketik tugas baru, lalu tekan Enter..."
+                               class="flex-1 border-0 bg-transparent px-2 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-0 dark:text-zinc-50">
 
-            <!-- Daftar Tugas Aktif + Sort Control -->
-            <div class="mt-6">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                        Daftar Tugas Aktif ({{ $activeTasks->count() }})
-                    </h2>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select name="course_id"
+                                    class="rounded-lg border-0 bg-zinc-100 py-1.5 pl-2.5 pr-7 text-xs font-medium text-zinc-700 focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-zinc-300">
+                                <option value="">Tanpa Matkul</option>
+                                @foreach($courses as $course)
+                                    <option value="{{ $course->id }}" {{ (int) $currentCourseId === $course->id ? 'selected' : '' }}>
+                                        {{ $course->name }}
+                                    </option>
+                                @endforeach
+                            </select>
 
-                    <div class="flex items-center gap-2 text-xs text-zinc-500">
-                        <span>Urutkan:</span>
-                        <a href="{{ route('dashboard', array_merge(request()->query(), ['sort' => 'deadline'])) }}"
-                           class="font-medium {{ $sort === 'deadline' ? 'text-blue-600 underline' : 'hover:text-zinc-800 dark:hover:text-zinc-200' }}">
-                            Deadline
-                        </a>
-                        <span>•</span>
-                        <a href="{{ route('dashboard', array_merge(request()->query(), ['sort' => 'latest'])) }}"
-                           class="font-medium {{ $sort === 'latest' ? 'text-blue-600 underline' : 'hover:text-zinc-800 dark:hover:text-zinc-200' }}">
-                            Terbaru
-                        </a>
+                            <input type="datetime-local" name="deadline"
+                                   class="rounded-lg border-0 bg-zinc-100 px-2.5 py-1.5 text-xs font-medium text-zinc-700 focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-zinc-300">
+
+                            <select name="energy_level"
+                                    class="rounded-lg border-0 bg-zinc-100 py-1.5 pl-2.5 pr-7 text-xs font-medium text-zinc-700 focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-zinc-300">
+                                <option value="ringan">Ringan</option>
+                                <option value="sedang" selected>Sedang</option>
+                                <option value="berat">Berat</option>
+                            </select>
+
+                            <button type="submit"
+                                    class="rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">
+                                Simpan
+                            </button>
+                        </div>
                     </div>
-                </div>
+                </form>
 
-                <div class="mt-3 space-y-2.5">
-                    @forelse($activeTasks as $task)
-                        @php
-                            $isSelected = $selectedTask && $selectedTask->id === $task->id;
-                            $courseTheme = $task->course ? ($colorMap[$task->course->color_theme] ?? $colorMap['blue']) : null;
-                            $isOverdue = $task->deadline && $task->deadline->isPast();
-                            $subDone = $task->subtasks->where('is_completed', true)->count();
-                            $subTotal = $task->subtasks->count();
-                        @endphp
-                        <div class="flex items-start gap-3.5 rounded-xl border p-4 transition {{ $isSelected ? 'border-blue-600 bg-blue-50/30 shadow-sm dark:border-blue-500 dark:bg-blue-950/20' : 'border-zinc-200/80 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900' }}">
-                            <form method="POST" action="{{ route('tasks.toggle', $task) }}" class="mt-0.5">
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit" title="Tandai selesai"
-                                        class="flex h-5 w-5 items-center justify-center rounded-md border-2 border-zinc-300 transition hover:border-blue-600 dark:border-zinc-600">
-                                </button>
-                            </form>
+                <!-- Daftar Tugas Aktif + Sort Control -->
+                <div class="mt-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                            Daftar Tugas Aktif ({{ $activeTasks->count() }})
+                        </h2>
 
-                            <a href="{{ route('dashboard', array_merge(request()->only(['filter', 'course', 'energy', 'search', 'sort']), ['selected' => $task->id])) }}"
-                               class="flex-1">
-                                <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $task->title }}</p>
-                                <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                                    @if($task->course)
-                                        <span class="rounded-md px-2 py-0.5 font-semibold {{ $courseTheme['badge'] }}">
-                                            {{ $task->course->name }}
-                                        </span>
-                                    @endif
-
-                                    @if($task->deadline)
-                                        <span class="rounded-md px-2 py-0.5 font-medium {{ $isOverdue ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300' : 'text-zinc-500 dark:text-zinc-400' }}">
-                                            {{ $task->deadline->translatedFormat('d M, H:i') }}
-                                        </span>
-                                    @endif
-
-                                    @if($subTotal > 0)
-                                        <span class="text-zinc-500 dark:text-zinc-400">• {{ $subDone }}/{{ $subTotal }} Sub-tugas</span>
-                                    @endif
-
-                                    <span class="text-zinc-400">• {{ $energyLabel[$task->energy_level]['text'] ?? '' }}</span>
-                                </div>
+                        <div class="flex items-center gap-2 text-xs text-zinc-500">
+                            <span>Urutkan:</span>
+                            <a href="{{ route('dashboard', array_merge(request()->query(), ['sort' => 'deadline'])) }}"
+                               class="font-medium {{ $sort === 'deadline' ? 'text-blue-600 underline' : 'hover:text-zinc-800 dark:hover:text-zinc-200' }}">
+                                Deadline
+                            </a>
+                            <span>•</span>
+                            <a href="{{ route('dashboard', array_merge(request()->query(), ['sort' => 'latest'])) }}"
+                               class="font-medium {{ $sort === 'latest' ? 'text-blue-600 underline' : 'hover:text-zinc-800 dark:hover:text-zinc-200' }}">
+                                Terbaru
                             </a>
                         </div>
-                    @empty
-                        <div class="rounded-2xl border border-dashed border-zinc-200 bg-white py-10 text-center dark:border-zinc-800 dark:bg-zinc-900">
-                            <p class="text-sm font-medium text-zinc-600 dark:text-zinc-300">Semua tugas di kategori ini sudah tuntas!</p>
-                            <p class="mt-1 text-xs text-zinc-400">Tambahkan tugas baru di atas atau nikmati waktu istirahatmu.</p>
-                        </div>
-                    @endforelse
-                </div>
-            </div>
+                    </div>
 
-            <!-- Daftar Tugas Selesai -->
-            @if($completedTasks->isNotEmpty())
-                <div class="mt-8">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                        Selesai ({{ $completedTasks->count() }})
-                    </h2>
-                    <div class="mt-2.5 space-y-2">
-                        @foreach($completedTasks as $task)
-                            <div class="flex items-center justify-between rounded-xl border border-zinc-200/60 bg-zinc-50/80 px-4 py-3 dark:border-zinc-800/80 dark:bg-zinc-900/50">
-                                <div class="flex items-center gap-3">
-                                    <form method="POST" action="{{ route('tasks.toggle', $task) }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" class="flex h-5 w-5 items-center justify-center rounded-md bg-blue-600 text-white">
-                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                        </button>
-                                    </form>
-                                    <a href="{{ route('dashboard', array_merge(request()->only(['filter', 'course', 'energy', 'search', 'sort']), ['selected' => $task->id])) }}"
-                                       class="text-sm text-zinc-400 line-through">
-                                        {{ $task->title }}
-                                    </a>
-                                </div>
-                                @if($task->course)
-                                    <span class="text-xs text-zinc-400">{{ $task->course->name }}</span>
-                                @endif
+                    <div class="mt-3 space-y-2.5">
+                        @forelse($activeTasks as $task)
+                            @php
+                                $isSelected = $selectedTask && $selectedTask->id === $task->id;
+                                $courseTheme = $task->course ? ($colorMap[$task->course->color_theme] ?? $colorMap['blue']) : null;
+                                $isOverdue = $task->deadline && $task->deadline->isPast();
+                                $subDone = $task->subtasks->where('is_completed', true)->count();
+                                $subTotal = $task->subtasks->count();
+                            @endphp
+                            <div class="flex items-start gap-3.5 rounded-xl border p-4 transition {{ $isSelected ? 'border-blue-600 bg-blue-50/30 shadow-sm dark:border-blue-500 dark:bg-blue-950/20' : 'border-zinc-200/80 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900' }}">
+                                <form method="POST" action="{{ route('tasks.toggle', $task) }}" class="mt-0.5">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" title="Tandai selesai"
+                                            class="flex h-5 w-5 items-center justify-center rounded-md border-2 border-zinc-300 transition hover:border-blue-600 dark:border-zinc-600">
+                                    </button>
+                                </form>
+
+                                <a href="{{ route('dashboard', array_merge(request()->only(['filter', 'course', 'energy', 'search', 'sort']), ['selected' => $task->id])) }}"
+                                   class="flex-1">
+                                    <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $task->title }}</p>
+                                    <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                                        @if($task->course)
+                                            <span class="rounded-md px-2 py-0.5 font-semibold {{ $courseTheme['badge'] }}">
+                                                {{ $task->course->name }}
+                                            </span>
+                                        @endif
+
+                                        @if($task->deadline)
+                                            <span class="rounded-md px-2 py-0.5 font-medium {{ $isOverdue ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300' : 'text-zinc-500 dark:text-zinc-400' }}">
+                                                {{ $task->deadline->translatedFormat('d M, H:i') }}
+                                            </span>
+                                        @endif
+
+                                        @if($subTotal > 0)
+                                            <span class="text-zinc-500 dark:text-zinc-400">• {{ $subDone }}/{{ $subTotal }} Sub-tugas</span>
+                                        @endif
+
+                                        <span class="text-zinc-400">• {{ $energyLabel[$task->energy_level]['text'] ?? '' }}</span>
+                                    </div>
+                                </a>
                             </div>
-                        @endforeach
+                        @empty
+                            <div class="rounded-2xl border border-dashed border-zinc-200 bg-white py-10 text-center dark:border-zinc-800 dark:bg-zinc-900">
+                                <p class="text-sm font-medium text-zinc-600 dark:text-zinc-300">Semua tugas di kategori ini sudah tuntas!</p>
+                                <p class="mt-1 text-xs text-zinc-400">Tambahkan tugas baru di atas atau nikmati waktu istirahatmu.</p>
+                            </div>
+                        @endforelse
                     </div>
                 </div>
+
+                <!-- Ringkasan Tugas Selesai (Maks. 5 Terbaru) -->
+                @if($completedTasks->isNotEmpty())
+                    <div class="mt-8">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                                Baru Saja Selesai ({{ $completedTasks->count() }})
+                            </h2>
+                            <a href="{{ route('dashboard', ['filter' => 'completed']) }}"
+                               class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
+                                Lihat semua arsip ({{ $stats['total_completed'] }}) →
+                            </a>
+                        </div>
+                        <div class="mt-2.5 space-y-2">
+                            @foreach($completedTasks->take(5) as $task)
+                                <div class="flex items-center justify-between rounded-xl border border-zinc-200/60 bg-zinc-50/80 px-4 py-3 dark:border-zinc-800/80 dark:bg-zinc-900/50">
+                                    <div class="flex items-center gap-3">
+                                        <form method="POST" action="{{ route('tasks.toggle', $task) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" title="Kembalikan ke aktif" class="flex h-5 w-5 items-center justify-center rounded-md bg-blue-600 text-white">
+                                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            </button>
+                                        </form>
+                                        <a href="{{ route('dashboard', array_merge(request()->only(['filter', 'course', 'energy', 'search', 'sort']), ['selected' => $task->id])) }}"
+                                           class="text-sm text-zinc-400 line-through">
+                                            {{ $task->title }}
+                                        </a>
+                                    </div>
+                                    @if($task->course)
+                                        <span class="text-xs text-zinc-400">{{ $task->course->name }}</span>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             @endif
         </main>
 

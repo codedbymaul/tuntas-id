@@ -43,11 +43,15 @@ class DashboardController extends Controller
             $query->thisWeek();
         } elseif ($filter === 'panic') {
             $query->panicMode();
+        } elseif ($filter === 'completed') {
+            $query->where('is_completed', true);
         }
 
         $query->orderBy('is_completed');
 
-        if ($sort === 'latest') {
+        if ($filter === 'completed') {
+            $query->latest('updated_at');
+        } elseif ($sort === 'latest') {
             $query->latest();
         } else {
             $query->orderByRaw('deadline IS NULL, deadline ASC')->latest();
