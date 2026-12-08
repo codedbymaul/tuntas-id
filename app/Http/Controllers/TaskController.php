@@ -29,7 +29,7 @@ class TaskController extends Controller
 
     public function update(Request $request, Task $task): RedirectResponse
     {
-        abort_unless($task->user_id === $request->user()->id, 403);
+        abort_unless((int) $task->user_id === (int) $request->user()->id, 403);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -39,6 +39,8 @@ class TaskController extends Controller
             ],
             'deadline' => ['nullable', 'date'],
             'energy_level' => ['required', 'in:ringan,sedang,berat'],
+            'notes' => ['nullable', 'string', 'max:3000'],
+            'reference_link' => ['nullable', 'url:http,https', 'max:500'],
         ]);
 
         $task->update($validated);
@@ -48,7 +50,7 @@ class TaskController extends Controller
 
     public function toggle(Request $request, Task $task): RedirectResponse
     {
-        abort_unless($task->user_id === $request->user()->id, 403);
+        abort_unless((int) $task->user_id === (int) $request->user()->id, 403);
 
         $task->update([
             'is_completed' => ! $task->is_completed,
@@ -59,7 +61,7 @@ class TaskController extends Controller
 
     public function destroy(Request $request, Task $task): RedirectResponse
     {
-        abort_unless($task->user_id === $request->user()->id, 403);
+        abort_unless((int) $task->user_id === (int) $request->user()->id, 403);
 
         $task->delete();
 

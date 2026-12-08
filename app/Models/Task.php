@@ -16,6 +16,8 @@ class Task extends Model
         'deadline',
         'energy_level',
         'is_completed',
+        'notes',
+        'reference_link',
     ];
 
     protected $casts = [

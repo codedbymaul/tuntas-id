@@ -364,6 +364,10 @@
                                             ✓ Selesai {{ $task->updated_at->diffForHumans() }}
                                         </span>
 
+                                        @if($task->notes || $task->reference_link)
+                                            <span class="text-zinc-400">• Ada catatan</span>
+                                        @endif
+
                                         <span class="text-zinc-400">• {{ $energyLabel[$task->energy_level]['text'] ?? '' }}</span>
                                     </div>
                                 </a>
@@ -474,6 +478,10 @@
                                             <span class="text-zinc-500 dark:text-zinc-400">• {{ $subDone }}/{{ $subTotal }} Sub-tugas</span>
                                         @endif
 
+                                        @if($task->notes || $task->reference_link)
+                                            <span class="text-blue-600 dark:text-blue-400">• Catatan</span>
+                                        @endif
+
                                         <span class="text-zinc-400">• {{ $energyLabel[$task->energy_level]['text'] ?? '' }}</span>
                                     </div>
                                 </a>
@@ -570,6 +578,35 @@
                                     </span>
                                 </div>
                             </div>
+
+                            <!-- Catatan & Link Referensi -->
+                            <div class="mt-4 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Catatan & Link</span>
+                                    @if(!$selectedTask->notes && !$selectedTask->reference_link)
+                                        <button @click="editingTask = true" type="button"
+                                                class="text-[11px] font-medium text-blue-600 hover:underline dark:text-blue-400">
+                                            + Tambah
+                                        </button>
+                                    @endif
+                                </div>
+
+                                @if($selectedTask->reference_link)
+                                    <a href="{{ $selectedTask->reference_link }}" target="_blank" rel="noopener noreferrer"
+                                       class="mt-2.5 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs font-medium text-blue-700 transition hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
+                                        <span class="truncate pr-2">🔗 {{ parse_url($selectedTask->reference_link, PHP_URL_HOST) ?? 'Buka Link Referensi' }}</span>
+                                        <span class="shrink-0 text-[11px] font-bold">Buka ↗</span>
+                                    </a>
+                                @endif
+
+                                @if($selectedTask->notes)
+                                    <div class="mt-2.5 rounded-lg bg-zinc-50 p-3 text-xs leading-relaxed text-zinc-700 whitespace-pre-line dark:bg-zinc-800/70 dark:text-zinc-300">{{ $selectedTask->notes }}</div>
+                                @elseif(!$selectedTask->reference_link)
+                                    <p class="mt-1.5 text-[11px] text-zinc-400">
+                                        Belum ada catatan instruksi atau link Drive/materi.
+                                    </p>
+                                @endif
+                            </div>
                         </div>
 
                         <!-- MODE EDIT TUGAS -->
@@ -609,6 +646,19 @@
                                     <option value="sedang" {{ $selectedTask->energy_level === 'sedang' ? 'selected' : '' }}>Sedang</option>
                                     <option value="berat" {{ $selectedTask->energy_level === 'berat' ? 'selected' : '' }}>Berat</option>
                                 </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-medium text-zinc-500">Link Referensi (Drive / Classroom / Repo)</label>
+                                <input type="url" name="reference_link" value="{{ $selectedTask->reference_link }}"
+                                       placeholder="https://drive.google.com/..."
+                                       class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-medium text-zinc-500">Catatan / Instruksi Tugas</label>
+                                <textarea name="notes" rows="3" placeholder="Tulis ketentuan format file, anggota kelompok, atau poin penting..."
+                                          class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">{{ $selectedTask->notes }}</textarea>
                             </div>
 
                             <button type="submit" class="w-full rounded-lg bg-blue-600 py-2 text-xs font-semibold text-white hover:bg-blue-700">
