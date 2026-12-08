@@ -579,7 +579,7 @@
                                 </div>
                             </div>
 
-                            <!-- Catatan & Link Referensi -->
+                            <!-- Catatan & Link Referensi (Adaptif Light & Dark Mode) -->
                             <div class="mt-4 border-b border-zinc-100 pb-4 dark:border-zinc-800">
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Catatan & Link</span>
@@ -600,7 +600,7 @@
                                 @endif
 
                                 @if($selectedTask->notes)
-                                    <div class="mt-2.5 rounded-lg bg-zinc-50 p-3 text-xs leading-relaxed text-zinc-700 whitespace-pre-line dark:bg-zinc-800/70 dark:text-zinc-300">{{ $selectedTask->notes }}</div>
+                                    <div style="white-space: pre-line;" class="mt-2.5 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs leading-relaxed text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{{ $selectedTask->notes }}</div>
                                 @elseif(!$selectedTask->reference_link)
                                     <p class="mt-1.5 text-[11px] text-zinc-400">
                                         Belum ada catatan instruksi atau link Drive/materi.
@@ -617,12 +617,12 @@
                             <div>
                                 <label class="block text-[11px] font-medium text-zinc-500">Judul Tugas</label>
                                 <input type="text" name="title" required value="{{ $selectedTask->title }}"
-                                       class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                                       class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                             </div>
 
                             <div>
                                 <label class="block text-[11px] font-medium text-zinc-500">Mata Kuliah</label>
-                                <select name="course_id" class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                                <select name="course_id" class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                                     <option value="">Tanpa Matkul</option>
                                     @foreach($courses as $course)
                                         <option value="{{ $course->id }}" {{ $selectedTask->course_id === $course->id ? 'selected' : '' }}>
@@ -636,12 +636,12 @@
                                 <label class="block text-[11px] font-medium text-zinc-500">Deadline</label>
                                 <input type="datetime-local" name="deadline"
                                        value="{{ $selectedTask->deadline?->format('Y-m-d\TH:i') }}"
-                                       class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                                       class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                             </div>
 
                             <div>
                                 <label class="block text-[11px] font-medium text-zinc-500">Level Energi</label>
-                                <select name="energy_level" class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                                <select name="energy_level" class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                                     <option value="ringan" {{ $selectedTask->energy_level === 'ringan' ? 'selected' : '' }}>Ringan</option>
                                     <option value="sedang" {{ $selectedTask->energy_level === 'sedang' ? 'selected' : '' }}>Sedang</option>
                                     <option value="berat" {{ $selectedTask->energy_level === 'berat' ? 'selected' : '' }}>Berat</option>
@@ -652,13 +652,13 @@
                                 <label class="block text-[11px] font-medium text-zinc-500">Link Referensi (Drive / Classroom / Repo)</label>
                                 <input type="url" name="reference_link" value="{{ $selectedTask->reference_link }}"
                                        placeholder="https://drive.google.com/..."
-                                       class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                                       class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                             </div>
 
                             <div>
                                 <label class="block text-[11px] font-medium text-zinc-500">Catatan / Instruksi Tugas</label>
                                 <textarea name="notes" rows="3" placeholder="Tulis ketentuan format file, anggota kelompok, atau poin penting..."
-                                          class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">{{ $selectedTask->notes }}</textarea>
+                                          class="mt-1 w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">{{ $selectedTask->notes }}</textarea>
                             </div>
 
                             <button type="submit" class="w-full rounded-lg bg-blue-600 py-2 text-xs font-semibold text-white hover:bg-blue-700">
@@ -706,7 +706,7 @@
                         <form method="POST" action="{{ route('subtasks.store', $selectedTask) }}" class="mt-3 flex gap-2">
                             @csrf
                             <input type="text" name="title" required placeholder="+ Tambah langkah kecil..."
-                                   class="flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs focus:border-blue-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800">
+                                   class="flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                             <button type="submit" class="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-zinc-700">
                                 +
                             </button>
@@ -764,11 +764,11 @@
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Nama Mata Kuliah / Mapel</label>
                     <input type="text" name="name" required placeholder="Contoh: Pemrograman Web"
-                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800">
+                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Warna Label</label>
-                    <select name="color_theme" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800">
+                    <select name="color_theme" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                         <option value="blue">Biru Pastel</option>
                         <option value="green">Hijau Sage</option>
                         <option value="purple">Ungu Lavender</option>
@@ -792,12 +792,12 @@
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Nama Ujian</label>
                     <input type="text" name="exam_name" required value="{{ $examSetting->exam_name ?? 'UTS' }}"
-                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800">
+                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Tanggal Mulai Ujian</label>
                     <input type="date" name="exam_date" required value="{{ $examSetting?->exam_date?->toDateString() }}"
-                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800">
+                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button @click="openExamModal = false" type="button" class="rounded-lg px-3 py-2 text-xs font-medium text-zinc-500">Batal</button>
