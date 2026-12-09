@@ -236,10 +236,11 @@
                 </div>
 
                 <div class="flex items-center gap-2.5">
-                    <button @click="copyToWhatsApp()" type="button"
-                            class="rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                        Salin ke WA
-                    </button>
+                    <a href="{{ auth()->user()->getWhatsappUrl($whatsappText) }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="rounded-lg border border-zinc-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100 dark:border-zinc-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        Kirim ke WA ↗
+                    </a>
 
                     <a href="{{ route('dashboard', ['filter' => $filter === 'panic' ? 'all' : 'panic']) }}"
                        class="flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition {{ $filter === 'panic' ? 'border-red-600 bg-red-600 text-white' : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-400' }}">

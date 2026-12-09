@@ -30,15 +30,25 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $cleanPhone = preg_replace('/\D/', '', (string) $request->whatsapp_number);
+        if (str_starts_with($cleanPhone, '0')) {
+            $cleanPhone = '62' . substr($cleanPhone, 1);
+        }
+        $request->merge(['whatsapp_number' => $cleanPhone]);
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'whatsapp_number' => ['required', 'string', 'regex:/^62[0-9]{8,13}$/'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'whatsapp_number.regex' => 'Format nomor WhatsApp tidak valid. Gunakan awalan 08 atau 62 (contoh: 081234567890).',
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
+            'whatsapp_number' => $request->whatsapp_number,
             'password' => Hash::make($request->password),
         ]);
 

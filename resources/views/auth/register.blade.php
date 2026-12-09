@@ -16,6 +16,14 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
+        <!-- Nomor WhatsApp -->
+        <div class="mt-4">
+            <x-input-label for="whatsapp_number" :value="__('Nomor WhatsApp')" />
+            <x-text-input id="whatsapp_number" class="block mt-1 w-full" type="tel" name="whatsapp_number" :value="old('whatsapp_number')" placeholder="081234567890" required autocomplete="tel" />
+            <p class="mt-1 text-xs text-gray-500">Digunakan untuk mengirim daftar tugas langsung ke WhatsApp kamu.</p>
+            <x-input-error :messages="$errors->get('whatsapp_number')" class="mt-2" />
+        </div>
+
         <!-- Password -->
         <div class="mt-4">
             <x-input-label for="password" :value="__('Password')" />

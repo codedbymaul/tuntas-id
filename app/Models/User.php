@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'whatsapp_number', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -45,5 +45,20 @@ class User extends Authenticatable
     public function examSetting(): HasOne
     {
         return $this->hasOne(ExamSetting::class);
+    }
+
+    public function getWhatsappUrl(string $text): string
+    {
+        $phone = preg_replace('/\D/', '', (string) $this->whatsapp_number);
+
+        if (str_starts_with($phone, '0')) {
+            $phone = '62' . substr($phone, 1);
+        }
+
+        $encodedText = rawurlencode($text);
+
+        return $phone !== ''
+            ? "https://wa.me/{$phone}?text={$encodedText}"
+            : "https://wa.me/?text={$encodedText}";
     }
 }
