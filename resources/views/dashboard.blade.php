@@ -282,7 +282,11 @@
                             <span>Selesai</span>
                             <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $stats['total_completed'] }}</span>
                         </a>
-                    </nav>
+                                                <a href="{{ route('schedule.index') }}"
+                           class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
+                            <span>Jadwal Kuliah</span>
+                            <span class="text-xs text-zinc-400">→</span>
+                        </a>
                 </div>
 
                 <!-- Daftar Mata Kuliah + Tombol Edit & Hapus (Ramah Sentuhan HP) -->
@@ -389,6 +393,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('calendar.export') }}"
+                       class="whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-3.5">
+                        Ekspor .ics ↓
+                    </a>
+
                     <a href="{{ auth()->user()->getWhatsappUrl($whatsappText) }}"
                        target="_blank" rel="noopener noreferrer"
                        class="whitespace-nowrap rounded-lg border border-zinc-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100 dark:border-zinc-700 dark:bg-emerald-950/60 dark:text-emerald-300 sm:px-3.5">
@@ -441,7 +450,15 @@
                     </div>
                     @if($examSetting)
                         <p class="mt-2.5 break-words text-lg font-bold">{{ $examSetting->exam_name }} dalam {{ $examSetting->days_remaining }} Hari</p>
-                        <p class="mt-0.5 text-xs text-zinc-400">Target: {{ $examSetting->exam_date->translatedFormat('d M Y') }}</p>
+                        <div class="mt-1 flex items-center justify-between gap-2">
+                            <p class="text-xs text-zinc-400">Target: {{ $examSetting->exam_date->translatedFormat('d M Y') }}</p>
+                            <a href="{{ route('exam.export-ics') }}"
+                               onclick="event.stopPropagation()"
+                               title="Unduh jadwal ujian (.ics)"
+                               class="shrink-0 touch-manipulation rounded border border-zinc-600 bg-zinc-800/80 px-2 py-0.5 text-[10px] font-semibold text-zinc-200 transition hover:border-blue-400 hover:text-blue-300">
+                                .ics ↓
+                            </a>
+                        </div>
                     @else
                         <p class="mt-2.5 text-base font-bold">Atur Jadwal UTS / UAS</p>
                         <p class="mt-0.5 text-xs text-zinc-400">Klik kartu ini untuk pasang countdown</p>
@@ -733,6 +750,18 @@
                                 </div>
                             </div>
 
+                            @if($selectedTask->deadline)
+                                <div class="mt-3">
+                                    <a href="{{ route('tasks.export-ics', $selectedTask) }}"
+                                       class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:border-blue-300 hover:bg-blue-50/60 hover:text-blue-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-blue-700 dark:hover:text-blue-300">
+                                        <svg width="14" height="14" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        <span>Tambah ke Kalender (.ics)</span>
+                                    </a>
+                                </div>
+                            @endif
+
                             <!-- Catatan & Link Referensi -->
                             <div class="mt-4 border-b border-zinc-100 pb-4 dark:border-zinc-800">
                                 <div class="flex items-center justify-between">
@@ -955,20 +984,48 @@
         </aside>
     </div>
 
-    <!-- MODAL TAMBAH MATA KULIAH -->
-    <div x-show="openCourseModal" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-        <div @click.away="openCourseModal = false" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-zinc-800 dark:bg-zinc-900">
+    <!-- MODAL TAMBAH MATA KULIAH (SATU & BULK PASTE) -->
+    <div x-show="openCourseModal" x-cloak @click.self="openCourseModal = false"
+         class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+        <div x-data="{
+                 courseTab: '{{ $errors->has('names') ? 'bulk' : 'single' }}',
+                 bulkCount: 0,
+                 updateBulkCount(val) {
+                     this.bulkCount = (val || '').split(/\r?\n/).map(function (line) {
+                         return line.trim();
+                     }).filter(Boolean).length;
+                 }
+             }"
+             x-init="if ($refs.bulkTextarea) { updateBulkCount($refs.bulkTextarea.value); }"
+             class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-zinc-800 dark:bg-zinc-900">
             <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-50">Tambah Mata Kuliah</h3>
-            <form method="POST" action="{{ route('courses.store') }}" class="mt-4 space-y-4">
+
+            <!-- Switch Tab Mode Input -->
+            <div class="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
+                <button type="button" @click="courseTab = 'single'"
+                        :class="courseTab === 'single' ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 dark:text-zinc-400'"
+                        class="rounded-md py-1.5 text-xs font-semibold transition">
+                    Satu
+                </button>
+                <button type="button" @click="courseTab = 'bulk'"
+                        :class="courseTab === 'bulk' ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 dark:text-zinc-400'"
+                        class="rounded-md py-1.5 text-xs font-semibold transition">
+                    Banyak Sekaligus
+                </button>
+            </div>
+
+            <!-- Form 1: Tambah Satu Mata Kuliah -->
+            <form x-show="courseTab === 'single'" method="POST" action="{{ route('courses.store') }}" class="mt-4 space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Nama Mata Kuliah / Mapel</label>
-                    <input type="text" name="name" required maxlength="255" placeholder="Contoh: Pemrograman Web"
-                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                    <label for="single-course-name" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Nama Mata Kuliah / Mapel</label>
+                    <input id="single-course-name" type="text" name="name" required maxlength="100" placeholder="Contoh: Pemrograman Web"
+                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Warna Label</label>
-                    <select name="color_theme" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                    <label for="single-course-color" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Warna Label</label>
+                    <select id="single-course-color" name="color_theme"
+                            class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                         <option value="blue">Biru Pastel</option>
                         <option value="green">Hijau Sage</option>
                         <option value="purple">Ungu Lavender</option>
@@ -976,8 +1033,63 @@
                     </select>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
-                    <button @click="openCourseModal = false" type="button" class="rounded-lg px-3 py-2 text-xs font-medium text-zinc-500">Batal</button>
-                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Simpan</button>
+                    <button @click="openCourseModal = false" type="button"
+                            class="rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+
+            <!-- Form 2: Bulk Paste Banyak Mata Kuliah -->
+            <form x-show="courseTab === 'bulk'" x-cloak method="POST" action="{{ route('courses.bulk-store') }}" class="mt-4 space-y-4">
+                @csrf
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="bulk-course-names" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                            Daftar Mata Kuliah (1 baris = 1 matkul)
+                        </label>
+                        <span class="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
+                              x-text="bulkCount + ' baris'"></span>
+                    </div>
+                    <textarea id="bulk-course-names"
+                              name="names"
+                              x-ref="bulkTextarea"
+                              @input="updateBulkCount($event.target.value)"
+                              rows="6"
+                              required
+                              placeholder="Pemrograman Web&#10;Basis Data&#10;1. Jaringan Komputer&#10;- Struktur Data"
+                              class="mt-1.5 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs leading-relaxed text-zinc-900 placeholder-zinc-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">{{ old('names') }}</textarea>
+                    <p class="mt-1 text-[11px] text-zinc-400">
+                        Copy-paste dari web jurusan/KRS. Nomor urut, bullet, dan nama duplikat otomatis dirapikan (maks. 50 matkul).
+                    </p>
+                    @error('names')
+                        <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
+                    <label for="bulk-course-color" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Warna Label</label>
+                    <select id="bulk-course-color" name="color_theme"
+                            class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                        <option value="auto" {{ old('color_theme', 'auto') === 'auto' ? 'selected' : '' }}>Otomatis Bergilir (Biru, Hijau, Ungu, Kuning)</option>
+                        <option value="blue" {{ old('color_theme') === 'blue' ? 'selected' : '' }}>Semua Biru Pastel</option>
+                        <option value="green" {{ old('color_theme') === 'green' ? 'selected' : '' }}>Semua Hijau Sage</option>
+                        <option value="purple" {{ old('color_theme') === 'purple' ? 'selected' : '' }}>Semua Ungu Lavender</option>
+                        <option value="amber" {{ old('color_theme') === 'amber' ? 'selected' : '' }}>Semua Kuning Hangat</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button @click="openCourseModal = false" type="button"
+                            class="rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                        Simpan Semua
+                    </button>
                 </div>
             </form>
         </div>
@@ -993,7 +1105,7 @@
                 @method('PATCH')
                 <div>
                     <label for="edit-course-name" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Nama Mata Kuliah / Mapel</label>
-                    <input id="edit-course-name" type="text" name="name" required maxlength="255"
+                    <input id="edit-course-name" type="text" name="name" required maxlength="100"
                            class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                 </div>
                 <div>
@@ -1015,8 +1127,9 @@
     </div>
 
     <!-- MODAL ATUR COUNTDOWN UJIAN -->
-    <div x-show="openExamModal" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-        <div @click.away="openExamModal = false" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-zinc-800 dark:bg-zinc-900">
+    <div x-show="openExamModal" x-cloak @click.self="openExamModal = false"
+         class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+        <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-zinc-800 dark:bg-zinc-900">
             <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-50">Atur Countdown Ujian</h3>
             <form method="POST" action="{{ route('exam.update') }}" class="mt-4 space-y-4">
                 @csrf
@@ -1124,7 +1237,7 @@
             const BREAK_SECONDS = 5 * 60;
 
             return {
-                openCourseModal: false,
+                openCourseModal: {{ $errors->has('names') ? 'true' : 'false' }},
                 openExamModal: false,
 
                 originalTitle: document.title,

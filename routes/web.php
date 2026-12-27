@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\CalendarExportController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubtaskController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\ClassScheduleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -14,6 +16,16 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        // Jadwal Kuliah Mingguan
+    Route::get('/schedule', [ClassScheduleController::class, 'index'])->name('schedule.index');
+    Route::post('/schedule', [ClassScheduleController::class, 'store'])->name('schedule.store');
+    Route::post('/schedule/bulk', [ClassScheduleController::class, 'bulkStore'])->name('schedule.bulk-store');
+    Route::delete('/schedule/{schedule}', [ClassScheduleController::class, 'destroy'])->name('schedule.destroy');
+
+    // Ekspor Kalender (.ics)
+    Route::get('/calendar/export-ics', [CalendarExportController::class, 'exportAll'])->name('calendar.export');
+    Route::get('/tasks/{task}/export-ics', [CalendarExportController::class, 'exportTask'])->name('tasks.export-ics');
+    Route::get('/exam-setting/export-ics', [CalendarExportController::class, 'exportExam'])->name('exam.export-ics');
 
     // Tugas Utama (Tambah, Edit, Centang Selesai, Hapus)
     Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
@@ -28,6 +40,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Mata Kuliah
     Route::post('/courses', [CourseController::class, 'store'])->name('courses.store');
+    Route::post('/courses/bulk', [CourseController::class, 'bulkStore'])->name('courses.bulk-store');
     Route::patch('/courses/{course}', [CourseController::class, 'update'])->name('courses.update');
     Route::delete('/courses/{course}', [CourseController::class, 'destroy'])->name('courses.destroy');
 

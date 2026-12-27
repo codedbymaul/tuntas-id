@@ -47,6 +47,11 @@ class User extends Authenticatable
         return $this->hasOne(ExamSetting::class);
     }
 
+    public function classSchedules(): HasMany
+    {
+        return $this->hasMany(ClassSchedule::class);
+    }
+
     public function getWhatsappUrl(string $text): string
     {
         $phone = preg_replace('/\D/', '', (string) $this->whatsapp_number);
