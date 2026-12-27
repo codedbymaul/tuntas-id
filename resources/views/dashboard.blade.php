@@ -63,6 +63,19 @@
                 display: none !important;
             }
         }
+
+        /* Modal Edit Mata Kuliah */
+        #edit-course-modal {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+        #edit-course-modal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
     </style>
 
     <script>
@@ -77,7 +90,7 @@
       x-data="tuntasApp()"
       @keydown.window.prevent.ctrl.k="openSearch()"
       @keydown.window.prevent.meta.k="openSearch()"
-      @keydown.window.escape="window.tuntasCloseMenu && window.tuntasCloseMenu(); openCourseModal = false; openExamModal = false">
+      @keydown.window.escape="window.tuntasCloseMenu && window.tuntasCloseMenu(); window.tuntasCloseEditCourse && window.tuntasCloseEditCourse(); openCourseModal = false; openExamModal = false">
 
     @php
         $colorMap = [
@@ -272,7 +285,7 @@
                     </nav>
                 </div>
 
-                <!-- Daftar Mata Kuliah + Tombol Hapus (Ramah Sentuhan HP) -->
+                <!-- Daftar Mata Kuliah + Tombol Edit & Hapus (Ramah Sentuhan HP) -->
                 <div class="mt-6 border-t border-zinc-100 pt-5 dark:border-zinc-800">
                     <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Mata Kuliah</p>
                     <div class="mt-2.5 space-y-2">
@@ -285,15 +298,26 @@
                                         <span class="truncate font-medium text-zinc-800 dark:text-zinc-200">{{ $course->name }}</span>
                                     </a>
 
-                                    <div class="flex shrink-0 items-center gap-1.5">
-                                        <span class="text-xs font-medium text-zinc-400">{{ $course->completed_tasks_count }}/{{ $course->tasks_count }}</span>
+                                    <div class="flex shrink-0 items-center gap-1">
+                                        <span class="mr-0.5 text-xs font-medium text-zinc-400">{{ $course->completed_tasks_count }}/{{ $course->tasks_count }}</span>
+                                        <button type="button"
+                                                title="Edit mata kuliah"
+                                                aria-label="Edit mata kuliah {{ $course->name }}"
+                                                data-url="{{ route('courses.update', $course) }}"
+                                                data-name="{{ $course->name }}"
+                                                data-theme="{{ $course->color_theme }}"
+                                                onclick="tuntasOpenEditCourse(this)"
+                                                class="inline-flex cursor-pointer touch-manipulation rounded px-1 text-[11px] font-bold text-zinc-400 transition hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+                                            ✎
+                                        </button>
                                         <form method="POST" action="{{ route('courses.destroy', $course) }}"
-                                              onsubmit="return confirm('Hapus mata kuliah {{ addslashes($course->name) }}?')"
-                                              class="inline-flex lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100">
+                                              data-name="{{ $course->name }}"
+                                              onsubmit="return confirm('Hapus mata kuliah ' + this.dataset.name + '?')"
+                                              class="inline-flex lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" title="Hapus mata kuliah"
-                                                    class="rounded px-1 text-[11px] font-bold text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
+                                                    class="cursor-pointer touch-manipulation rounded px-1 text-[11px] font-bold text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
                                                 ✕
                                             </button>
                                         </form>
@@ -315,8 +339,22 @@
                 </div>
             </div>
 
-            <!-- Theme Switcher Footer (Pure JS + Tailwind dark:) -->
+            <!-- Link Pengaturan Profil -->
             <div class="mt-6 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                <a href="{{ route('profile.edit') }}"
+                   class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50 px-3 py-2.5 text-xs transition hover:border-blue-300 hover:bg-blue-50/50 dark:border-zinc-800 dark:bg-zinc-800/60 dark:hover:border-blue-800">
+                    <div class="min-w-0">
+                        <p class="truncate font-semibold text-zinc-900 dark:text-zinc-100">{{ auth()->user()->name }}</p>
+                        <p class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">Pengaturan Profil</p>
+                    </div>
+                    <svg width="14" height="14" class="h-3.5 w-3.5 shrink-0 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+
+            <!-- Theme Switcher Footer (Pure JS + Tailwind dark:) -->
+            <div class="mt-3">
                 <div class="grid grid-cols-2 gap-1.5 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
                     <button type="button" onclick="tuntasSetTheme('light')"
                             class="cursor-pointer touch-manipulation rounded-md bg-white py-2 text-xs font-medium text-zinc-900 shadow-sm transition dark:bg-transparent dark:text-zinc-400 dark:shadow-none lg:py-1.5">
@@ -343,6 +381,11 @@
                             Halo, {{ auth()->user()->name }} • {{ $activeTasks->count() }} tugas aktif siap dituntaskan
                         @endif
                     </p>
+                    @if(auth()->user()->institution || auth()->user()->major)
+                        <p class="mt-0.5 text-[11px] font-medium text-zinc-400">
+                            {{ collect([auth()->user()->institution, auth()->user()->major])->filter()->implode(' • ') }}
+                        </p>
+                    @endif
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -803,7 +846,7 @@
                                         </span>
                                     </form>
 
-                                    <form method="POST" action="{{ route('subtasks.destroy', $sub) }}" class="inline-flex shrink-0 lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100">
+                                    <form method="POST" action="{{ route('subtasks.destroy', $sub) }}" class="inline-flex shrink-0 lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" title="Hapus langkah" class="rounded px-1 text-[11px] font-bold text-zinc-400 hover:text-red-600">
@@ -914,13 +957,13 @@
 
     <!-- MODAL TAMBAH MATA KULIAH -->
     <div x-show="openCourseModal" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-        <div @click.away="openCourseModal = false" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900">
+        <div @click.away="openCourseModal = false" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-zinc-800 dark:bg-zinc-900">
             <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-50">Tambah Mata Kuliah</h3>
             <form method="POST" action="{{ route('courses.store') }}" class="mt-4 space-y-4">
                 @csrf
                 <div>
                     <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Nama Mata Kuliah / Mapel</label>
-                    <input type="text" name="name" required placeholder="Contoh: Pemrograman Web"
+                    <input type="text" name="name" required maxlength="255" placeholder="Contoh: Pemrograman Web"
                            class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                 </div>
                 <div>
@@ -940,9 +983,40 @@
         </div>
     </div>
 
+    <!-- MODAL EDIT MATA KULIAH -->
+    <div id="edit-course-modal" onclick="if (event.target === this) tuntasCloseEditCourse()"
+         class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+        <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-zinc-800 dark:bg-zinc-900">
+            <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-50">Edit Mata Kuliah</h3>
+            <form id="edit-course-form" method="POST" action="" class="mt-4 space-y-4">
+                @csrf
+                @method('PATCH')
+                <div>
+                    <label for="edit-course-name" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Nama Mata Kuliah / Mapel</label>
+                    <input id="edit-course-name" type="text" name="name" required maxlength="255"
+                           class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label for="edit-course-theme" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Warna Label</label>
+                    <select id="edit-course-theme" name="color_theme"
+                            class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                        <option value="blue">Biru Pastel</option>
+                        <option value="green">Hijau Sage</option>
+                        <option value="purple">Ungu Lavender</option>
+                        <option value="amber">Kuning Hangat</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="tuntasCloseEditCourse()" class="rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">Batal</button>
+                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL ATUR COUNTDOWN UJIAN -->
     <div x-show="openExamModal" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-        <div @click.away="openExamModal = false" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900">
+        <div @click.away="openExamModal = false" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-zinc-800 dark:bg-zinc-900">
             <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-50">Atur Countdown Ujian</h3>
             <form method="POST" action="{{ route('exam.update') }}" class="mt-4 space-y-4">
                 @csrf
@@ -965,7 +1039,7 @@
     </div>
 
     <script>
-        /* Kontrol menu mobile & tema pakai Vanilla JS murni (tetap jalan walau Alpine terlambat/gagal) */
+        /* Kontrol menu mobile, tema, & modal edit matkul pakai Vanilla JS murni */
         window.tuntasOpenMenu = function () {
             var sidebar = document.getElementById('mobile-sidebar');
             var backdrop = document.getElementById('mobile-backdrop');
@@ -980,10 +1054,13 @@
             var sidebar = document.getElementById('mobile-sidebar');
             var backdrop = document.getElementById('mobile-backdrop');
             var menuBtn = document.getElementById('mobile-menu-btn');
+            var editModal = document.getElementById('edit-course-modal');
             if (sidebar) sidebar.classList.remove('is-open');
             if (backdrop) backdrop.classList.remove('is-open');
             if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
-            document.body.style.overflow = '';
+            if (!editModal || !editModal.classList.contains('is-open')) {
+                document.body.style.overflow = '';
+            }
         };
 
         window.tuntasSetTheme = function (mode) {
@@ -999,9 +1076,46 @@
             window.tuntasSetTheme(isDark ? 'light' : 'dark');
         };
 
+        window.tuntasOpenEditCourse = function (btn) {
+            var modal = document.getElementById('edit-course-modal');
+            var form = document.getElementById('edit-course-form');
+            var nameInput = document.getElementById('edit-course-name');
+            var themeSelect = document.getElementById('edit-course-theme');
+            if (!modal || !form || !nameInput || !themeSelect) return;
+
+            form.action = btn.dataset.url || '';
+            nameInput.value = btn.dataset.name || '';
+            themeSelect.value = btn.dataset.theme || 'blue';
+
+            if (typeof window.tuntasCloseMenu === 'function') {
+                window.tuntasCloseMenu();
+            }
+            modal.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+            setTimeout(function () { nameInput.focus(); }, 60);
+        };
+
+        window.tuntasCloseEditCourse = function () {
+            var modal = document.getElementById('edit-course-modal');
+            var sidebar = document.getElementById('mobile-sidebar');
+            if (modal && modal.classList.contains('is-open')) {
+                modal.classList.remove('is-open');
+                if (!sidebar || !sidebar.classList.contains('is-open')) {
+                    document.body.style.overflow = '';
+                }
+            }
+        };
+
         window.addEventListener('resize', function () {
             if (window.innerWidth >= 1024) {
                 window.tuntasCloseMenu();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                window.tuntasCloseMenu();
+                window.tuntasCloseEditCourse();
             }
         });
 
