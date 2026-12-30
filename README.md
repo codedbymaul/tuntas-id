@@ -110,8 +110,8 @@ resources/views/
 
 1. **Clone repository**
    ```bash
-   git clone [https://github.com/](https://github.com/)<username>/<nama-repo>.git
-   cd <nama-repo>
+   git clone [https://github.com/codedbymaul/tuntas-id.git](https://github.com/codedbymaul/tuntas-id.git)
+   cd tuntas-id
    ```
 
 2. **Install dependensi PHP & JavaScript**
