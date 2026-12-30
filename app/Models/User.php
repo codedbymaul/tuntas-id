@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'whatsapp_number', 'institution', 'major', 'bio', 'password'])]
+#[Fillable(['name', 'email', 'whatsapp_number', 'institution', 'major', 'student_id', 'bio', 'avatar', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -50,6 +50,30 @@ class User extends Authenticatable
     public function classSchedules(): HasMany
     {
         return $this->hasMany(ClassSchedule::class);
+    }
+
+    public function streakLogs(): HasMany
+    {
+        return $this->hasMany(StreakLog::class);
+    }
+
+    public function getAvatarUrl(): ?string
+    {
+        return $this->avatar ? asset('storage/' . $this->avatar) : null;
+    }
+
+    public function getInitials(): string
+    {
+        $words = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        $initials = '';
+
+        foreach (array_slice($words, 0, 2) as $word) {
+            if ($word !== '') {
+                $initials .= mb_strtoupper(mb_substr($word, 0, 1));
+            }
+        }
+
+        return $initials !== '' ? $initials : 'U';
     }
 
     public function getWhatsappUrl(string $text): string

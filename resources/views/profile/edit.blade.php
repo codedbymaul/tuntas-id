@@ -9,12 +9,13 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
         body { font-family: 'Inter', sans-serif; }
+        .font-mono-id { font-family: 'JetBrains Mono', monospace; }
         #delete-modal {
             opacity: 0;
             visibility: hidden;
@@ -38,12 +39,8 @@
 </head>
 <body class="min-h-full overflow-x-clip bg-[#F4F5F7] text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-50">
     @php
-        $initials = collect(preg_split('/\s+/', trim((string) $user->name)))
-            ->filter()
-            ->take(2)
-            ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
-            ->implode('');
-        $initials = $initials !== '' ? $initials : 'U';
+        $avatarUrl = $user->getAvatarUrl();
+        $initials = $user->getInitials();
     @endphp
 
     <!-- Header Sticky -->
@@ -99,27 +96,91 @@
             </div>
         @endif
 
-        <!-- Ringkasan Profil -->
-        <section class="flex flex-col gap-4 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:flex-row sm:items-center sm:p-6">
-            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-zinc-900 text-lg font-bold text-white dark:bg-blue-600">
-                {{ $initials }}
-            </div>
-            <div class="min-w-0 flex-1">
-                <h1 class="break-words text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-xl">
-                    {{ $user->name }}
-                </h1>
-                <p class="mt-0.5 break-words text-xs text-zinc-500 dark:text-zinc-400">
-                    @if($user->institution || $user->major)
-                        {{ collect([$user->institution, $user->major])->filter()->implode(' • ') }}
-                    @else
-                        Lengkapi info sekolah/kampus dan nomor WhatsApp di bawah.
-                    @endif
-                </p>
-                @if($user->bio)
-                    <p class="mt-2 break-words text-xs italic text-zinc-600 dark:text-zinc-300">
-                        "{{ $user->bio }}"
-                    </p>
-                @endif
+        <!-- ==================== KARTU MAHASISWA DIGITAL (KTM) ==================== -->
+        <section aria-label="Kartu Mahasiswa Digital">
+            <div class="relative mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-zinc-700/80 bg-gradient-to-br from-slate-900 via-zinc-900 to-blue-950 p-5 text-white shadow-xl sm:p-6">
+                <!-- Ornamen cahaya lembut di sudut kartu -->
+                <div class="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-blue-500/20 blur-2xl"></div>
+                <div class="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-indigo-500/15 blur-2xl"></div>
+
+                <!-- Header Kartu -->
+                <div class="relative flex items-start justify-between gap-3 border-b border-white/10 pb-3.5">
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-300">
+                            Kartu Mahasiswa Digital
+                        </p>
+                        <p class="mt-0.5 truncate text-sm font-semibold text-white">
+                            {{ $user->institution ?: 'Belum mengatur sekolah / kampus' }}
+                        </p>
+                    </div>
+                    <span class="shrink-0 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold tracking-tight">
+                        tuntas<span class="text-blue-400">.id</span>
+                    </span>
+                </div>
+
+                <!-- Isi Kartu: Foto 3:4 + Identitas -->
+                <div class="relative mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:gap-5">
+                    <!-- Bingkai Foto (klik langsung untuk pilih foto) -->
+                    <label for="avatar-input" title="Klik untuk ganti foto kartu"
+                           class="group relative aspect-[3/4] w-28 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-white/20 bg-gradient-to-br from-blue-600 to-indigo-700 shadow-lg sm:w-32">
+                        @if($avatarUrl)
+                            <img id="ktm-avatar-preview"
+                                 src="{{ $avatarUrl }}"
+                                 data-original-src="{{ $avatarUrl }}"
+                                 alt="Foto {{ $user->name }}"
+                                 class="h-full w-full object-cover">
+                            <span id="ktm-avatar-initials"
+                                  class="hidden h-full w-full items-center justify-center text-3xl font-bold tracking-wider text-white">
+                                {{ $initials }}
+                            </span>
+                        @else
+                            <img id="ktm-avatar-preview"
+                                 data-original-src=""
+                                 alt="Preview foto"
+                                 class="hidden h-full w-full object-cover">
+                            <span id="ktm-avatar-initials"
+                                  class="flex h-full w-full items-center justify-center text-3xl font-bold tracking-wider text-white">
+                                {{ $initials }}
+                            </span>
+                        @endif
+
+                        <span class="absolute inset-x-0 bottom-0 bg-black/65 py-1 text-center text-[10px] font-semibold text-white opacity-95 backdrop-blur-sm transition group-hover:bg-blue-600/90">
+                            Ubah Foto
+                        </span>
+                    </label>
+
+                    <!-- Data Identitas -->
+                    <div class="flex min-w-0 flex-1 flex-col justify-between text-center sm:text-left">
+                        <div>
+                            <h1 class="break-words text-lg font-bold leading-tight tracking-tight text-white sm:text-xl">
+                                {{ $user->name }}
+                            </h1>
+                            <p class="font-mono-id mt-1 text-xs font-semibold tracking-wider text-blue-300">
+                                {{ $user->student_id ?: 'NIM / NIS belum diisi' }}
+                            </p>
+                            <p class="mt-2 break-words text-xs text-zinc-300">
+                                {{ $user->major ?: 'Kelas / Jurusan / Semester belum diatur' }}
+                            </p>
+
+                            @if($user->bio)
+                                <p class="mt-3 line-clamp-2 border-l-2 border-blue-400/70 pl-2.5 text-left text-xs italic text-zinc-300">
+                                    "{{ $user->bio }}"
+                                </p>
+                            @endif
+                        </div>
+
+                        <!-- Strip Bawah Kartu -->
+                        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-2.5 sm:justify-between">
+                            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                                Aktif
+                            </span>
+                            <span class="font-mono-id text-[10px] tracking-widest text-zinc-400">
+                                ID #{{ str_pad((string) $user->id, 4, '0', STR_PAD_LEFT) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -128,7 +189,7 @@
             <div>
                 <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-50">Informasi Profil</h2>
                 <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                    Perbarui identitas akun, asal sekolah/kampus, dan nomor WhatsApp untuk tombol Kirim ke WA.
+                    Perbarui foto kartu, identitas akun, asal sekolah/kampus, dan nomor WhatsApp untuk tombol Kirim ke WA.
                 </p>
             </div>
 
@@ -138,9 +199,37 @@
                 </form>
             @endif
 
-            <form method="POST" action="{{ route('profile.update') }}" class="mt-5 space-y-4">
+            <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
                 @csrf
                 @method('patch')
+
+                <!-- Upload Foto Kartu Mahasiswa -->
+                <div class="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-3.5 dark:border-zinc-700 dark:bg-zinc-800/40">
+                    <label for="avatar-input" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        Foto Kartu Mahasiswa <span class="font-normal text-zinc-400">(JPG/PNG/WebP, maks. 2 MB)</span>
+                    </label>
+                    <div class="mt-2 flex flex-wrap items-center gap-3">
+                        <input id="avatar-input" name="avatar" type="file"
+                               accept="image/jpeg,image/png,image/webp"
+                               onchange="tuntasPreviewAvatar(this)"
+                               class="block w-full max-w-xs text-xs text-zinc-500 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-blue-700 dark:text-zinc-300">
+
+                        @if($user->avatar)
+                            <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                                <input id="remove-avatar-checkbox" type="checkbox" name="remove_avatar" value="1"
+                                       onchange="tuntasToggleRemoveAvatar(this)"
+                                       class="rounded border-zinc-300 text-red-600 focus:ring-red-500 dark:border-zinc-600 dark:bg-zinc-800">
+                                Hapus foto saat ini
+                            </label>
+                        @endif
+                    </div>
+                    <p class="mt-1.5 text-[11px] text-zinc-400">
+                        Klik foto di kartu atas atau pilih file di sini, lalu tekan <strong>Simpan Profil</strong> untuk menyimpan perubahan.
+                    </p>
+                    @error('avatar')
+                        <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
@@ -171,20 +260,38 @@
                     </div>
                 </div>
 
-                <div>
-                    <label for="whatsapp_number" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        Nomor WhatsApp <span class="font-normal text-zinc-400">(opsional)</span>
-                    </label>
-                    <input id="whatsapp_number" name="whatsapp_number" type="tel" autocomplete="tel"
-                           value="{{ old('whatsapp_number', $user->whatsapp_number) }}"
-                           placeholder="Contoh: 081234567890"
-                           class="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-                    <p class="mt-1 text-[11px] text-zinc-400">
-                        Spasi atau tanda hubung dibersihkan otomatis, dan awalan <code class="rounded bg-zinc-100 px-1 dark:bg-zinc-800">08</code> diubah ke format <code class="rounded bg-zinc-100 px-1 dark:bg-zinc-800">628</code>.
-                    </p>
-                    @error('whatsapp_number')
-                        <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="whatsapp_number" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                            Nomor WhatsApp <span class="font-normal text-zinc-400">(opsional)</span>
+                        </label>
+                        <input id="whatsapp_number" name="whatsapp_number" type="tel" autocomplete="tel"
+                               value="{{ old('whatsapp_number', $user->whatsapp_number) }}"
+                               placeholder="Contoh: 081234567890"
+                               class="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                        <p class="mt-1 text-[11px] text-zinc-400">
+                            Spasi/tanda hubung dibersihkan, awalan <code class="rounded bg-zinc-100 px-1 dark:bg-zinc-800">08</code> jadi <code class="rounded bg-zinc-100 px-1 dark:bg-zinc-800">628</code>.
+                        </p>
+                        @error('whatsapp_number')
+                            <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="student_id" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                            NIM / NIS <span class="font-normal text-zinc-400">(opsional)</span>
+                        </label>
+                        <input id="student_id" name="student_id" type="text" maxlength="50"
+                               value="{{ old('student_id', $user->student_id) }}"
+                               placeholder="Contoh: 2403071"
+                               class="font-mono-id mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                        <p class="mt-1 text-[11px] text-zinc-400">
+                            Ditampilkan di kartu mahasiswa digital bagian atas.
+                        </p>
+                        @error('student_id')
+                            <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -349,6 +456,48 @@
             try {
                 localStorage.setItem('tuntas_theme', nextMode);
             } catch (e) {}
+        };
+
+        window.tuntasPreviewAvatar = function (input) {
+            var preview = document.getElementById('ktm-avatar-preview');
+            var initials = document.getElementById('ktm-avatar-initials');
+            var removeCheckbox = document.getElementById('remove-avatar-checkbox');
+            if (!input.files || !input.files[0] || !preview || !initials) return;
+
+            if (removeCheckbox) {
+                removeCheckbox.checked = false;
+            }
+
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+                initials.classList.add('hidden');
+                initials.classList.remove('flex');
+            };
+            reader.readAsDataURL(input.files[0]);
+        };
+
+        window.tuntasToggleRemoveAvatar = function (checkbox) {
+            var preview = document.getElementById('ktm-avatar-preview');
+            var initials = document.getElementById('ktm-avatar-initials');
+            var fileInput = document.getElementById('avatar-input');
+            if (!preview || !initials) return;
+
+            if (checkbox.checked) {
+                if (fileInput) fileInput.value = '';
+                preview.classList.add('hidden');
+                initials.classList.remove('hidden');
+                initials.classList.add('flex');
+            } else {
+                var originalSrc = preview.getAttribute('data-original-src');
+                if (originalSrc) {
+                    preview.src = originalSrc;
+                    preview.classList.remove('hidden');
+                    initials.classList.add('hidden');
+                    initials.classList.remove('flex');
+                }
+            }
         };
 
         window.openDeleteModal = function () {

@@ -1,13 +1,14 @@
 <?php
 
 use App\Http\Controllers\CalendarExportController;
+use App\Http\Controllers\ClassScheduleController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StreakController;
 use App\Http\Controllers\SubtaskController;
 use App\Http\Controllers\TaskController;
-use App\Http\Controllers\ClassScheduleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -16,11 +17,17 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        // Jadwal Kuliah Mingguan
+
+    // Jadwal Kuliah Mingguan
     Route::get('/schedule', [ClassScheduleController::class, 'index'])->name('schedule.index');
     Route::post('/schedule', [ClassScheduleController::class, 'store'])->name('schedule.store');
     Route::post('/schedule/bulk', [ClassScheduleController::class, 'bulkStore'])->name('schedule.bulk-store');
     Route::delete('/schedule/{schedule}', [ClassScheduleController::class, 'destroy'])->name('schedule.destroy');
+
+    // Streak & Daily Quest
+    Route::get('/streak', [StreakController::class, 'index'])->name('streak.index');
+    Route::post('/streak/claim', [StreakController::class, 'claim'])->name('streak.claim');
+    Route::post('/streak/event', [StreakController::class, 'recordEvent'])->name('streak.event');
 
     // Ekspor Kalender (.ics)
     Route::get('/calendar/export-ics', [CalendarExportController::class, 'exportAll'])->name('calendar.export');

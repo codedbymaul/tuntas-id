@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StreakLog;
 use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,8 @@ class TaskController extends Controller
         ]);
 
         $task = $request->user()->tasks()->create($validated);
+
+        StreakLog::recordTaskCreated($request->user());
 
         return redirect()->route('dashboard', ['selected' => $task->id])
             ->with('status', 'Tugas baru berhasil ditambahkan.');
@@ -52,9 +55,15 @@ class TaskController extends Controller
     {
         abort_unless((int) $task->user_id === (int) $request->user()->id, 403);
 
+        $isCompleted = ! $task->is_completed;
+
         $task->update([
-            'is_completed' => ! $task->is_completed,
+            'is_completed' => $isCompleted,
         ]);
+
+        if ($isCompleted) {
+            StreakLog::recordTaskCompleted($request->user());
+        }
 
         return back();
     }

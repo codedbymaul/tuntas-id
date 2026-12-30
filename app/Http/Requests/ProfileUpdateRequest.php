@@ -17,6 +17,11 @@ class ProfileUpdateRequest extends FormRequest
             $updates['email'] = mb_strtolower(trim($this->input('email')));
         }
 
+        if ($this->has('student_id') && is_string($this->input('student_id'))) {
+            $trimmedStudentId = trim($this->input('student_id'));
+            $updates['student_id'] = $trimmedStudentId !== '' ? $trimmedStudentId : null;
+        }
+
         if ($this->has('whatsapp_number')) {
             $rawWa = $this->input('whatsapp_number');
             if (filled($rawWa)) {
@@ -57,7 +62,10 @@ class ProfileUpdateRequest extends FormRequest
             'whatsapp_number' => ['nullable', 'string', 'regex:/^628[0-9]{7,13}$/'],
             'institution' => ['nullable', 'string', 'max:150'],
             'major' => ['nullable', 'string', 'max:150'],
+            'student_id' => ['nullable', 'string', 'max:50'],
             'bio' => ['nullable', 'string', 'max:300'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_avatar' => ['nullable', 'boolean'],
         ];
     }
 
@@ -76,7 +84,11 @@ class ProfileUpdateRequest extends FormRequest
             'whatsapp_number.regex' => 'Nomor WhatsApp harus berupa nomor HP Indonesia yang valid (contoh: 081234567890).',
             'institution.max' => 'Nama sekolah atau kampus maksimal 150 karakter.',
             'major.max' => 'Kelas/jurusan maksimal 150 karakter.',
+            'student_id.max' => 'NIM atau NIS maksimal 50 karakter.',
             'bio.max' => 'Bio atau target belajar maksimal 300 karakter.',
+            'avatar.image' => 'File foto harus berupa gambar.',
+            'avatar.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WebP.',
+            'avatar.max' => 'Ukuran foto maksimal 2 MB.',
         ];
     }
 }

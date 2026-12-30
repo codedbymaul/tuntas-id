@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>tuntas.id — Ruang Kerja Tugas Mahasiswa</title>
+    <title>tuntas.id - Ruang Kerja Tugas Mahasiswa</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='200' y1='124' x2='350' y2='340' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='100%25' stop-color='%2393C5FD'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='16' y='16' width='480' height='480' rx='124' fill='%2318181B'/%3E%3Crect x='20' y='20' width='472' height='472' rx='120' stroke='%2327272A' stroke-width='6'/%3E%3Cpath d='M204 124V296C204 334 232 354 268 330L348 268' stroke='url(%23g)' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M152 204H276' stroke='%23FFFFFF' stroke-width='48' stroke-linecap='round'/%3E%3Ccircle cx='364' cy='344' r='28' fill='%233B82F6'/%3E%3C/svg%3E">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -282,11 +282,19 @@
                             <span>Selesai</span>
                             <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $stats['total_completed'] }}</span>
                         </a>
-                                                <a href="{{ route('schedule.index') }}"
+
+                        <a href="{{ route('schedule.index') }}"
                            class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
                             <span>Jadwal Kuliah</span>
                             <span class="text-xs text-zinc-400">→</span>
                         </a>
+
+                        <a href="{{ route('streak.index') }}"
+                           class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
+                            <span>Streak & Quest</span>
+                            <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">XP</span>
+                        </a>
+                    </nav>
                 </div>
 
                 <!-- Daftar Mata Kuliah + Tombol Edit & Hapus (Ramah Sentuhan HP) -->
@@ -393,6 +401,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('streak.index') }}"
+                       class="whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 shadow-sm transition hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300 sm:px-3.5">
+                        Streak & Quest →
+                    </a>
+
                     <a href="{{ route('calendar.export') }}"
                        class="whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-3.5">
                         Ekspor .ics ↓
@@ -967,6 +980,10 @@
                         Sesi fokus selesai hari ini:
                         <span class="font-bold text-zinc-700 dark:text-zinc-200" x-text="timerSessionsToday">0</span>
                     </p>
+                    <p class="mt-1 text-[10px] text-zinc-400">
+                        Tercatat otomatis di
+                        <a href="{{ route('streak.index') }}" class="font-semibold text-blue-600 hover:underline dark:text-blue-400">Streak & Daily Quest</a>
+                    </p>
                 </div>
             </div>
 
@@ -1061,7 +1078,10 @@
                               @input="updateBulkCount($event.target.value)"
                               rows="6"
                               required
-                              placeholder="Pemrograman Web&#10;Basis Data&#10;1. Jaringan Komputer&#10;- Struktur Data"
+                              placeholder="Pemrograman Web
+Basis Data
+1. Jaringan Komputer
+- Struktur Data"
                               class="mt-1.5 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs leading-relaxed text-zinc-900 placeholder-zinc-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">{{ old('names') }}</textarea>
                     <p class="mt-1 text-[11px] text-zinc-400">
                         Copy-paste dari web jurusan/KRS. Nomor urut, bullet, dan nama duplikat otomatis dirapikan (maks. 50 matkul).
@@ -1452,6 +1472,17 @@
 
                     if (this.timerMode === 'focus') {
                         this.incrementSession();
+
+                        fetch("{{ route('streak.event') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                            },
+                            body: JSON.stringify({ type: 'focus' }),
+                        }).catch(() => {});
+
                         this.timerMode = 'break';
                         this.secondsLeft = BREAK_SECONDS;
                         document.title = `Selesai! — ${this.originalTitle}`;

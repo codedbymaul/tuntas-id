@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StreakLog;
 use App\Models\Subtask;
 use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
@@ -26,9 +27,15 @@ class SubtaskController extends Controller
     {
         abort_unless($subtask->task->user_id === $request->user()->id, 403);
 
+        $isCompleted = ! $subtask->is_completed;
+
         $subtask->update([
-            'is_completed' => ! $subtask->is_completed,
+            'is_completed' => $isCompleted,
         ]);
+
+        if ($isCompleted) {
+            StreakLog::recordSubtaskCompleted($request->user());
+        }
 
         return back();
     }
