@@ -157,4 +157,4 @@ resources/views/
 
 ## Lisensi
 
-Proyek ini dibuat untuk keperluan pembelajaran dan pengembangan personal. Tambahkan lisensi (misalnya MIT) sesuai kebutuhanmu.
+Proyek ini menggunakan lisensi [MIT](LICENSE).
